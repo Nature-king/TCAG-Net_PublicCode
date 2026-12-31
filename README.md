@@ -16,6 +16,22 @@ python run.py
 
 Without arguments, the runner builds synthetic interviews, trains both systems for one epoch per branch and seed on CPU, checks ensemble outputs and reloads X for inference. Temporary outputs are deleted. These numbers have no scientific meaning.
 
+## Choose a model and prepare inputs
+
+Start with **E** if you have aligned text, audio and visual features. Use **X** when you also have interview-level symptom evidence and evidence from alternative training transcripts. Cached evidence lets you train X without loading a language model.
+
+| File | Shape or fields | Purpose |
+|---|---|---|
+| `feature_index.csv` | `participant_id,segment_id,split` | One row per segment with train, dev or test membership |
+| `text_features.npy` | N × 384 | MiniLM embeddings |
+| `audio_features.npy` | N × 402 | Acoustic features |
+| `visual_features.npy` | N × 885 | Visual behavior features |
+| `labels_cls.npy`, `labels_reg.npy` | Two vectors of length N | Binary labels and PHQ-8 totals from 0 to 24 |
+| `evidence.csv` | One row per person with `participant_id` and `e1` through `e9` | X evidence for eight symptoms and overall distress |
+| `alternate.csv` | Same schema for the training subset with alternate transcripts | X evidence from automatic transcripts using the same first prompt |
+
+N counts segments. Align all three feature matrices and both label vectors with the index. Keep each participant's segments in chronological order within one split and repeat the same labels across their segments. Evidence values range from 0 to 3 and are matched by participant ID.
+
 ## Train with authorized inputs
 
 ```bash
@@ -46,6 +62,23 @@ result = model.predict(text, audio, visual, evidence)
 ```
 
 The ASR route uses `mode="asr"`. For Chinese transfer use `mode="bridge", second=second_evidence` after fitting the optional bridge. Use only trusted local checkpoints.
+
+### Read the prediction
+
+| Field | Meaning |
+|---|---|
+| `raw` | M probability averaged across seeds |
+| `calibrated` | Mean calibrated probability after combining M with symptom evidence |
+| `positive` | Final decision for the selected route, with 1 indicating a positive screen |
+| `score` | Adjusted PHQ-8 total estimate |
+
+The default rule accepts a calibrated probability of at least 0.50, or a raw probability of at least 0.55 together with a calibrated probability of at least 0.20. The ASR route adds a further check. Evaluate classification using `positive`. Thresholding `score` would change the decision rule.
+
+### Reproduction checks
+
+- Run `python run.py --variant E` or `python run.py --variant X` without feature paths to check one workflow on synthetic data.
+- For X inference, keep `M/`, `MIL/`, `state.json` and `stats.npz` together from the same training run. The normalizers and checkpoints must match.
+- Chinese transfer also requires `second.csv`, `items.csv` and `anchors.npy`. See the [input guide](docs/inputs.md) for file formats and offline extraction commands.
 
 ## Scope
 
