@@ -1,5 +1,7 @@
 # TCAG-Net
 
+**English** · [简体中文](README.zh-CN.md)
+
 Text-anchored gated multimodal learning for depression detection and PHQ-8 score estimation. This repository starts from aligned segment features. It contains the original E system and the retrospective X extension.
 
 ## Quick start
