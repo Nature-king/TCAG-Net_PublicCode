@@ -1,0 +1,4 @@
+-r requirements.txt
+transformers==5.8.0
+accelerate==1.13.0
+bitsandbytes==0.51.0
